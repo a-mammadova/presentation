@@ -1,0 +1,396 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+     "http://www.w3.org/TR/html4/transitional.dtd">
+<html>
+<head>
+
+  <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
+  <title>Portfolio</title>
+  <meta name="generator" content="LibreOffice 25.8.7.3 (Linux)"/>
+  <meta name="created" content="2026-11-17T12:15:52"/>
+  <meta name="changed" content="2026-12-01T13:08:29.359402367"/>
+  <meta name="description" content="This work is licensed under a Creative Commons 0 License.
+It makes use of the works of Mateus Machado Luna."/>
+  <meta name="AppVersion" content="15.0000"/>
+  <meta name="PresentationFormat" content="Custom"/>
+  <meta name="Slides" content="10"/>
+</head>
+<body>
+<h1>Design and Development of an <b>Android-based Mobile</b> File Synchronization System</h1>
+<p>Mobile Device Programming</p>
+<p>Shahnaz Shahbazova</p>
+<p>by Mammadova </p>
+<p>Asmar</p>
+<h1 style="page-break-before:always; "></h1>
+<table>
+  <tr>
+    <td>
+<p>id</p>
+    </td>
+    <td>
+<p>course topic</p>
+    </td>
+    <td>
+<p><i>Syncy</i> implementation</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>2</p>
+    </td>
+    <td>
+<p>Android language and tools</p>
+    </td>
+    <td>
+<p>Kotlin, Android Studio, Gradle</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>3</p>
+    </td>
+    <td>
+<p>Android development &amp; project structure</p>
+    </td>
+    <td>
+<p>Activities, application structure, Compose</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>5</p>
+    </td>
+    <td>
+<p>User interaction and layouts</p>
+    </td>
+    <td>
+<p>Directory picker, sync controls, conflict UI</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>6</p>
+    </td>
+    <td>
+<p>Mobile data management and SQLite</p>
+    </td>
+    <td>
+<p>Persistence, sync history, snapshots</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>7</p>
+    </td>
+    <td>
+<p>Network programming</p>
+    </td>
+    <td>
+<p>TCP client/server, file transfer</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>9</p>
+    </td>
+    <td>
+<p>Mobile authentication and security</p>
+    </td>
+    <td>
+<p>Device pairing, encrypted communciation</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>10</p>
+    </td>
+    <td>
+<p>Mobile application testing</p>
+    </td>
+    <td>
+<p>Connection / sync tests, failure handling</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>12</p>
+    </td>
+    <td>
+<p>Performance optimization</p>
+    </td>
+    <td>
+<p>Memory management, efficient hashing</p>
+    </td>
+  </tr>
+</table>
+<p>what does it have to do with <u><b>mobile</b></u>?</p>
+<h1 style="page-break-before:always; ">problem with naive sync</h1>
+<p>pc - note.txt</p>
+<p><b>MOBILE</b>  - note.txt</p>
+<p>edited at: `<u>10:02</u>`</p>
+<p>edited at: <u>`11:00`</u></p>
+<p>device 2’s version will overwrite device 1’s</p>
+<p><u><b>ANDROID</b></u></p>
+<table>
+  <tr>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+  </tr>
+  <tr>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+    <td>
+    </td>
+  </tr>
+</table>
+<p>pc</p>
+<h1 style="page-break-before:always; ">system architecture and <b>MOBILE</b> implementation</h1>
+<h1 style="page-break-before:always; ">network communication and data management</h1>
+<p>sha-256</p>
+<p>TCP</p>
+<h1 style="page-break-before:always; ">merkle trees</h1>
+<p><b>root/</b></p>
+<p><b>#8wdb27</b></p>
+<p>#<b>hfjbd23</b></p>
+<p><b>a.md</b></p>
+<p><b>b.md</b></p>
+<p><b>PRUNED</b></p>
+<p><b>#9w8iwa</b></p>
+<p>#<b>8wh</b></p>
+<p>#<b>8wh</b></p>
+<p>#<b>d3n</b></p>
+<p><b>snapshot A  (local = pc)</b></p>
+<p><b>snapshot B  (remote = MOBILE )</b></p>
+<p><b>docs/</b></p>
+<p>#<b>29kfos2</b></p>
+<p><b>PRUNED</b></p>
+<p><b>#3c9sj0</b></p>
+<p><b>root/</b></p>
+<p><b>root/</b></p>
+<p><b>root/</b></p>
+<p><b>theory/</b></p>
+<p><b>docs/</b></p>
+<p><b>theory/</b></p>
+<p><b>#8wdb27</b></p>
+<p><b>a.md</b></p>
+<p>#<b>8wh</b></p>
+<p>#<b>8wh</b></p>
+<p><b>b.md</b></p>
+<p>#<b>9sf</b></p>
+<h1 style="page-break-before:always; ">three way sync – base, pc, <b>MOBILE</b></h1>
+<table>
+  <tr>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>B</p>
+    </td>
+    <td>
+<p><b>MOBILE</b> → pc</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>B</p>
+    </td>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p> pc → <b>MOBILE</b></p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>B</p>
+    </td>
+    <td>
+<p>B</p>
+    </td>
+    <td>
+<p>update base</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>DELETED</p>
+    </td>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>delete on MOBILE</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>B</p>
+    </td>
+    <td>
+<p>C</p>
+    </td>
+    <td>
+<p>conflict</p>
+    </td>
+  </tr>
+  <tr>
+    <td>
+<p>A</p>
+    </td>
+    <td>
+<p>DELETED</p>
+    </td>
+    <td>
+<p>B</p>
+    </td>
+    <td>
+<p>conflict</p>
+    </td>
+  </tr>
+</table>
+<p>base</p>
+<p>pc</p>
+<p><b>MOBILE</b></p>
+<h1 style="page-break-before:always; ">demo on <b>MOBILE</b> application</h1>
+<h1 style="page-break-before:always; ">thanks</h1>
+<p><a href="https://www.youtube.com/watch?v=FXOzD71OAfA">PC video</a></p>
+<p><a href="https://youtube.com/shorts/Kw2fMd2ss9w?si=8TL2FK1PvCSFx9lg">MOBILE video</a></p>
+</body>
+</html>
