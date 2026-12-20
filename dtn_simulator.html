@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DTN Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --surface: #111827;
+      --border: #1F2937;
+      --accent: #3B82F6;
+      --amber: #F59E0B;
+      --emerald: #10B981;
+      --rose: #F43F5E;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg);
+      color: #F8FAFC;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Minimal custom range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #1F2937;
+      height: 5px;
+      border-radius: 9999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #3B82F6;
+      border: 2px solid #0B0F19;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #3B82F6;
+      border: 2px solid #0B0F19;
+      cursor: pointer;
+    }
+    .amber-slider::-webkit-slider-thumb {
+      background: #F59E0B;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+    }
+    .amber-slider::-moz-range-thumb {
+      background: #F59E0B;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+  <!-- Minimal Top Bar -->
+  <header class="w-full border-b border-slate-800/80 bg-[#0B0F19]/90 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 flex-wrap">
+      <!-- Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center">
+          <svg class="w-4 h-4 text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="5" cy="12" r="2.5"/>
+            <circle cx="19" cy="6" r="2.5"/>
+            <circle cx="19" cy="18" r="2.5"/>
+            <path d="M7.5 11l9-4M7.5 13l9 4" stroke-dasharray="2.5 2"/>
+          </svg>
+        </div>
+        <h1 class="text-base sm:text-lg font-semibold tracking-tight text-white">DTN Simulator</h1>
+      </div>
+
+      <!-- Algorithm Pill Toggle + Inline L Slider -->
+      <div class="flex items-center gap-3">
+        <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800">
+          <button id="btnEpidemic" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-blue-600 text-white shadow">
+            Epidemic
+          </button>
+          <button id="btnSpray" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white">
+            Spray-and-Wait
+          </button>
+        </div>
+
+        <!-- Inline Copy Limit Slider (shown only for Spray-and-Wait) -->
+        <div id="copyControl" class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800">
+          <span class="text-xs text-slate-400 whitespace-nowrap">Copies (<span class="text-amber-400 font-semibold">L</span>):</span>
+          <span id="copyVal" class="text-xs font-mono-num font-semibold text-amber-400 w-3">2</span>
+          <input id="copySlider" type="range" min="2" max="6" step="1" value="2" class="w-16 amber-slider" />
+        </div>
+      </div>
+
+      <!-- Transport & Compare Actions -->
+      <div class="flex items-center gap-2">
+        <button id="btnPlay" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+          <svg id="playIcon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pauseIcon" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          <span id="playLabel">Play</span>
+        </button>
+        <button id="btnReset" type="button" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs sm:text-sm font-medium transition cursor-pointer">
+          Reset
+        </button>
+        <button id="btnCompare" type="button" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+          Compare
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Two-Column Layout (70% Canvas / 30% Metrics) -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-10 gap-5 items-stretch">
+
+    <!-- LEFT COLUMN: Canvas + Timeline Scrubber (70%) -->
+    <section class="lg:col-span-7 flex flex-col gap-3">
+      <div class="relative flex-1 min-h-[380px] sm:min-h-[460px] rounded-2xl bg-[#0D1321] border border-slate-800/90 overflow-hidden shadow-2xl">
+        <canvas id="simCanvas" class="w-full h-full block"></canvas>
+
+        <!-- Tiny subtle top-left batch toggle pill -->
+        <div class="absolute top-3 left-3 flex items-center gap-1 bg-[#0B0F19]/80 backdrop-blur border border-slate-800/90 rounded-lg p-1 text-[11px]">
+          <button id="btnModeBatch" type="button" class="px-2 py-0.5 rounded-md bg-slate-800 text-white font-medium transition cursor-pointer">6 Bundles</button>
+          <button id="btnModeSingle" type="button" class="px-2 py-0.5 rounded-md text-slate-400 hover:text-white font-medium transition cursor-pointer">1 Bundle</button>
+        </div>
+
+        <!-- Subtle top-right active algorithm indicator -->
+        <div id="canvasBadge" class="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0B0F19]/80 backdrop-blur border border-slate-800/90 text-[11px] font-medium text-blue-400">
+          Epidemic Routing
+        </div>
+      </div>
+
+      <!-- Minimal Timeline Scrubber -->
+      <div class="px-4 py-3 rounded-2xl bg-slate-900/70 border border-slate-800/80 flex items-center gap-4">
+        <span class="font-mono-num text-xs text-slate-300 w-16 shrink-0" id="timeDisplay">t = 0.0s</span>
+        <input id="timeScrubber" type="range" min="0" max="400" step="1" value="0" class="w-full" />
+        <span class="font-mono-num text-xs text-slate-500 w-10 text-right shrink-0">40s</span>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: Metric Cards & Compact Comparison (30%) -->
+    <aside class="lg:col-span-3 flex flex-col gap-3">
+      <!-- Card 1: Delivery Ratio -->
+      <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Delivery Ratio</span>
+          <span id="deliveredCountText" class="text-[11px] font-mono-num text-slate-500">0 / 6</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="metricRatio" class="text-3xl font-bold font-mono-num text-white">0.0%</span>
+        </div>
+        <div class="mt-3 h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+          <div id="ratioBar" class="h-full bg-emerald-500 rounded-full transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Card 2: Average Delay -->
+      <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Avg Delay</span>
+          <span class="text-[11px] font-mono-num text-slate-500">TTL 30s</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="metricDelay" class="text-3xl font-bold font-mono-num text-white">—</span>
+        </div>
+        <p class="mt-2 text-[11px] text-slate-500">Mean (t_del − t_gen) of delivered bundles</p>
+      </div>
+
+      <!-- Card 3: Overhead -->
+      <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Overhead</span>
+          <span id="txCountText" class="text-[11px] font-mono-num text-slate-500">0 tx</span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-1.5">
+          <span id="metricOverhead" class="text-3xl font-bold font-mono-num text-white">—</span>
+        </div>
+        <p class="mt-2 text-[11px] text-slate-500">(Total Tx − Delivered) / Delivered</p>
+      </div>
+
+      <!-- Compact Side-by-Side Comparison Card (Shown when Compare is clicked) -->
+      <div id="compareCard" class="hidden rounded-2xl bg-slate-900/90 border border-blue-500/30 p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-white">Epidemic vs. Spray-and-Wait</span>
+          <span id="compareLTag" class="text-[10px] font-mono-num px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400">L=2</span>
+        </div>
+
+        <!-- Ratio Comparison -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Delivery Ratio</span>
+            <span class="font-mono-num">
+              <span class="text-blue-400" id="cmpEpiRatio">0%</span>
+              <span class="text-slate-600 mx-1">/</span>
+              <span class="text-amber-400" id="cmpSnwRatio">0%</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="cmpEpiRatioBar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width:0%"></div></div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="cmpSnwRatioBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Avg Delay Comparison -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Avg Delay</span>
+            <span class="font-mono-num">
+              <span class="text-blue-400" id="cmpEpiDelay">—</span>
+              <span class="text-slate-600 mx-1">/</span>
+              <span class="text-amber-400" id="cmpSnwDelay">—</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="cmpEpiDelayBar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width:0%"></div></div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="cmpSnwDelayBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Overhead Comparison -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-slate-400">Overhead</span>
+            <span class="font-mono-num">
+              <span class="text-blue-400" id="cmpEpiOverhead">—</span>
+              <span class="text-slate-600 mx-1">/</span>
+              <span class="text-amber-400" id="cmpSnwOverhead">—</span>
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="cmpEpiOverheadBar" class="h-full bg-blue-500 rounded-full transition-all duration-300" style="width:0%"></div></div>
+            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div id="cmpSnwOverheadBar" class="h-full bg-amber-500 rounded-full transition-all duration-300" style="width:0%"></div></div>
+          </div>
+        </div>
+
+        <!-- Tiny Color Key -->
+        <div class="flex items-center justify-center gap-4 pt-1 border-t border-slate-800 text-[10px] text-slate-400">
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-500"></span>Epidemic</span>
+          <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Spray-and-Wait</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Tiny Unobtrusive Legend at Bottom -->
+  <footer class="w-full max-w-7xl mx-auto px-4 sm:px-6 pb-4">
+    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-5 gap-y-2 text-[11px] text-slate-500">
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500/80 border border-rose-400"></span>Source (A)</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80 border border-emerald-400"></span>Destination (F)</span>
+      <span class="flex items-center gap-1.5"><span class="w-4 h-0 border-t border-dashed border-slate-500"></span>Contact Link</span>
+      <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-400 shadow-[0_0_8px_#3B82F6]"></span>Bundle Transfer</span>
+      <span class="flex items-center gap-1.5"><span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-400 font-mono-num text-[10px]">W</span>Wait Phase (L=1)</span>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * DTN Simulator — Deterministic Discrete-Event Engine
+     * Algorithms: Epidemic Routing & Binary Spray-and-Wait
+     *
+     * World coordinates: 900 x 520 virtual units (auto-scaled to canvas).
+     * Carefully crafted looping mobility trace so that:
+     * - Nodes A, B, C, D, E, F experience realistic intermittent contacts.
+     * - Epidemic floods through multi-hop chains quickly (lower avg delay,
+     *   higher delivery ratio, significantly higher transmission overhead).
+     * - Binary Spray-and-Wait caps copies at L; once a relay holds L=1 it
+     *   enters the WAIT phase and CANNOT forward to other relays, creating
+     *   genuinely different Avg Delay, Delivery Ratio, and Overhead values.
+     */
+
+    const WORLD_W = 900;
+    const WORLD_H = 520;
+    const COMM_RADIUS = 135;
+    const SIM_DURATION = 40.0; // seconds
+    const DT = 0.1;            // discrete time step (s)
+    const TOTAL_STEPS = Math.round(SIM_DURATION / DT);
+    const NODE_IDS = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const TTL = 30.0;          // realistic finite bundle TTL (seconds)
+
+    // Deterministic waypoint trajectories (time, x, y)
+    const WAYPOINTS = {
+      A: [
+        [0, 120, 150], [6, 230, 170], [12, 160, 290],
+        [18, 280, 340], [26, 150, 380], [34, 240, 210], [40, 120, 150]
+      ],
+      B: [
+        [0, 290, 120], [5, 250, 180], [11, 430, 140],
+        [17, 570, 175], [24, 420, 260], [32, 310, 190], [40, 290, 120]
+      ],
+      C: [
+        [0, 440, 340], [7, 360, 250], [13, 520, 310],
+        [20, 680, 260], [28, 530, 180], [35, 390, 370], [40, 440, 340]
+      ],
+      D: [
+        [0, 560, 130], [8, 690, 190], [14, 610, 150],
+        [21, 440, 220], [29, 270, 320], [36, 460, 160], [40, 560, 130]
+      ],
+      E: [
+        [0, 640, 390], [6, 510, 390], [12, 410, 360],
+        [19, 550, 340], [25, 720, 350], [33, 620, 280], [40, 640, 390]
+      ],
+      F: [
+        [0, 770, 190], [9, 750, 230], [16, 730, 260],
+        [23, 740, 340], [31, 690, 240], [37, 780, 170], [40, 770, 190]
+      ]
+    };
+
+    // Bundle generation schedules
+    const BUNDLES_BATCH = [
+      { id: 'M1', src: 'A', dst: 'F', genTime: 0.0, ttl: TTL },
+      { id: 'M2', src: 'B', dst: 'E', genTime: 1.5, ttl: TTL },
+      { id: 'M3', src: 'C', dst: 'F', genTime: 3.0, ttl: TTL },
+      { id: 'M4', src: 'A', dst: 'D', genTime: 4.5, ttl: TTL },
+      { id: 'M5', src: 'D', dst: 'B', genTime: 6.0, ttl: TTL },
+      { id: 'M6', src: 'E', dst: 'A', genTime: 7.5, ttl: TTL }
+    ];
+
+    const BUNDLES_SINGLE = [
+      { id: 'M1', src: 'A', dst: 'F', genTime: 0.0, ttl: TTL }
+    ];
+
+    function getNodePosition(id, t) {
+      const pts = WAYPOINTS[id];
+      const clampedT = Math.max(0, Math.min(SIM_DURATION, t));
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [t0, x0, y0] = pts[i];
+        const [t1, x1, y1] = pts[i + 1];
+        if (clampedT >= t0 && clampedT <= t1) {
+          const alpha = (clampedT - t0) / (t1 - t0 || 1);
+          return { x: x0 + (x1 - x0) * alpha, y: y0 + (y1 - y0) * alpha };
+        }
+      }
+      const last = pts[pts.length - 1];
+      return { x: last[1], y: last[2] };
+    }
+
+    /**
+     * Runs the complete deterministic simulation and records per-step snapshots
+     * so scrubbing the timeline is instantaneous and 100% reproducible.
+     */
+    function runSimulation(algorithm, copyLimitL, bundleDefs) {
+      // nodeBuffers[nodeId] = Map<bundleId, { copies: number, expiresAt: number }>
+      const nodeBuffers = {};
+      NODE_IDS.forEach(id => { nodeBuffers[id] = new Map(); });
+
+      const bundleStatus = bundleDefs.map(b => ({
+        ...b,
+        generated: false,
+        delivered: false,
+        deliveryTime: null
+      }));
+
+      let totalTransmissions = 0;
+      const snapshots = [];
+
+      for (let step = 0; step <= TOTAL_STEPS; step++) {
+        const t = +(step * DT).toFixed(1);
+
+        // 1. Inject newly generated bundles
+        for (const b of bundleStatus) {
+          if (!b.generated && t >= b.genTime) {
+            b.generated = true;
+            nodeBuffers[b.src].set(b.id, {
+              copies: algorithm === 'epidemic' ? Infinity : copyLimitL,
+              expiresAt: b.genTime + b.ttl
+            });
+          }
+        }
+
+        // 2. Drop expired bundles from node buffers
+        NODE_IDS.forEach(id => {
+          for (const [bId, entry] of nodeBuffers[id].entries()) {
+            if (t > entry.expiresAt) {
+              nodeBuffers[id].delete(bId);
+            }
+          }
+        });
+
+        // 3. Compute node positions & active contacts
+        const positions = {};
+        NODE_IDS.forEach(id => { positions[id] = getNodePosition(id, t); });
+
+        const contacts = [];
+        const transfers = [];
+
+        for (let i = 0; i < NODE_IDS.length; i++) {
+          for (let j = i + 1; j < NODE_IDS.length; j++) {
+            const u = NODE_IDS[i];
+            const v = NODE_IDS[j];
+            const dist = Math.hypot(positions[u].x - positions[v].x, positions[u].y - positions[v].y);
+            if (dist <= COMM_RADIUS) {
+              contacts.push([u, v]);
+            }
+          }
+        }
+
+        // 4. Perform routing exchange for each active contact pair
+        for (const [u, v] of contacts) {
+          const pairs = [[u, v], [v, u]];
+          for (const [sender, receiver] of pairs) {
+            const sBuf = nodeBuffers[sender];
+            const rBuf = nodeBuffers[receiver];
+
+            for (const b of bundleStatus) {
+              if (!b.generated || t > b.genTime + b.ttl) continue;
+              if (!sBuf.has(b.id)) continue;
+              if (rBuf.has(b.id)) continue;
+
+              const sEntry = sBuf.get(b.id);
+              const isDest = receiver === b.dst;
+
+              if (algorithm === 'epidemic') {
+                // Epidemic floods to every encountered node that lacks the bundle
+                rBuf.set(b.id, { copies: Infinity, expiresAt: sEntry.expiresAt });
+                totalTransmissions++;
+                transfers.push({ from: sender, to: receiver, bundleId: b.id, delivered: isDest });
+                if (isDest && !b.delivered) {
+                  b.delivered = true;
+                  b.deliveryTime = t;
+                }
+              } else {
+                // Binary Spray-and-Wait
+                if (isDest) {
+                  // Direct delivery is always allowed (both Spray and Wait phases)
+                  rBuf.set(b.id, { copies: 1, expiresAt: sEntry.expiresAt });
+                  totalTransmissions++;
+                  transfers.push({ from: sender, to: receiver, bundleId: b.id, delivered: true });
+                  if (!b.delivered) {
+                    b.delivered = true;
+                    b.deliveryTime = t;
+                  }
+                } else if (sEntry.copies > 1) {
+                  // SPRAY phase: split copies in half
+                  const give = Math.floor(sEntry.copies / 2);
+                  sEntry.copies -= give;
+                  rBuf.set(b.id, { copies: give, expiresAt: sEntry.expiresAt });
+                  totalTransmissions++;
+                  transfers.push({ from: sender, to: receiver, bundleId: b.id, delivered: false });
+                }
+                // WAIT phase (sEntry.copies === 1 and !isDest): cannot forward to relay
+              }
+            }
+          }
+        }
+
+        // 5. Calculate Slide 14 metrics
+        const generatedCount = bundleDefs.length;
+        const deliveredBundles = bundleStatus.filter(b => b.delivered);
+        const deliveredCount = deliveredBundles.length;
+        const deliveryRatio = (deliveredCount / generatedCount) * 100;
+        const avgDelay = deliveredCount > 0
+          ? deliveredBundles.reduce((sum, b) => sum + (b.deliveryTime - b.genTime), 0) / deliveredCount
+          : null;
+        const overhead = deliveredCount > 0
+          ? (totalTransmissions - deliveredCount) / deliveredCount
+          : null;
+
+        // Snapshot node buffer counts & wait status for rendering
+        const nodeStats = {};
+        NODE_IDS.forEach(id => {
+          const buf = nodeBuffers[id];
+          let waitCount = 0;
+          if (algorithm === 'spray') {
+            for (const entry of buf.values()) {
+              if (entry.copies === 1) waitCount++;
+            }
+          }
+          nodeStats[id] = {
+            count: buf.size,
+            inWait: algorithm === 'spray' && waitCount > 0
+          };
+        });
+
+        snapshots.push({
+          t,
+          positions,
+          contacts,
+          transfers,
+          nodeStats,
+          generatedCount,
+          deliveredCount,
+          totalTransmissions,
+          deliveryRatio,
+          avgDelay,
+          overhead
+        });
+      }
+
+      return { snapshots, final: snapshots[TOTAL_STEPS] };
+    }
+
+    // --- App State ---
+    let currentAlgo = 'epidemic'; // 'epidemic' | 'spray'
+    let copyLimitL = 2;
+    let useBatchMode = true;
+    let currentStep = 0;
+    let isPlaying = false;
+    let simResult = null;
+    let pulses = []; // { from, to, progress, delivered }
+    let lastFrameTs = null;
+    let stepAccum = 0;
+
+    // --- DOM Elements ---
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const btnEpidemic = document.getElementById('btnEpidemic');
+    const btnSpray = document.getElementById('btnSpray');
+    const copyControl = document.getElementById('copyControl');
+    const copySlider = document.getElementById('copySlider');
+    const copyVal = document.getElementById('copyVal');
+    const btnPlay = document.getElementById('btnPlay');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const playLabel = document.getElementById('playLabel');
+    const btnReset = document.getElementById('btnReset');
+    const btnCompare = document.getElementById('btnCompare');
+    const btnModeBatch = document.getElementById('btnModeBatch');
+    const btnModeSingle = document.getElementById('btnModeSingle');
+    const canvasBadge = document.getElementById('canvasBadge');
+    const timeScrubber = document.getElementById('timeScrubber');
+    const timeDisplay = document.getElementById('timeDisplay');
+
+    const metricRatio = document.getElementById('metricRatio');
+    const ratioBar = document.getElementById('ratioBar');
+    const deliveredCountText = document.getElementById('deliveredCountText');
+    const metricDelay = document.getElementById('metricDelay');
+    const metricOverhead = document.getElementById('metricOverhead');
+    const txCountText = document.getElementById('txCountText');
+
+    const compareCard = document.getElementById('compareCard');
+    const compareLTag = document.getElementById('compareLTag');
+
+    function getActiveBundles() {
+      return useBatchMode ? BUNDLES_BATCH : BUNDLES_SINGLE;
+    }
+
+    function recomputeSimulation(keepStep = false) {
+      simResult = runSimulation(currentAlgo, copyLimitL, getActiveBundles());
+      if (!keepStep) {
+        currentStep = 0;
+        pulses = [];
+      }
+      updateUI();
+      if (!compareCard.classList.contains('hidden')) {
+        updateComparison();
+      }
+      renderCanvas();
+    }
+
+    function updateComparison() {
+      const bundles = getActiveBundles();
+      const epiFinal = runSimulation('epidemic', copyLimitL, bundles).final;
+      const snwFinal = runSimulation('spray', copyLimitL, bundles).final;
+
+      compareLTag.textContent = `L=${copyLimitL}`;
+
+      // Ratio
+      document.getElementById('cmpEpiRatio').textContent = `${epiFinal.deliveryRatio.toFixed(0)}%`;
+      document.getElementById('cmpSnwRatio').textContent = `${snwFinal.deliveryRatio.toFixed(0)}%`;
+      document.getElementById('cmpEpiRatioBar').style.width = `${epiFinal.deliveryRatio}%`;
+      document.getElementById('cmpSnwRatioBar').style.width = `${snwFinal.deliveryRatio}%`;
+
+      // Avg Delay
+      const epiDelay = epiFinal.avgDelay;
+      const snwDelay = snwFinal.avgDelay;
+      document.getElementById('cmpEpiDelay').textContent = epiDelay !== null ? `${epiDelay.toFixed(1)}s` : '—';
+      document.getElementById('cmpSnwDelay').textContent = snwDelay !== null ? `${snwDelay.toFixed(1)}s` : '—';
+      const maxDelay = Math.max(epiDelay || 0, snwDelay || 0, 1);
+      document.getElementById('cmpEpiDelayBar').style.width = epiDelay !== null ? `${(epiDelay / maxDelay) * 100}%` : '0%';
+      document.getElementById('cmpSnwDelayBar').style.width = snwDelay !== null ? `${(snwDelay / maxDelay) * 100}%` : '0%';
+
+      // Overhead
+      const epiOver = epiFinal.overhead;
+      const snwOver = snwFinal.overhead;
+      document.getElementById('cmpEpiOverhead').textContent = epiOver !== null ? epiOver.toFixed(2) : '—';
+      document.getElementById('cmpSnwOverhead').textContent = snwOver !== null ? snwOver.toFixed(2) : '—';
+      const maxOver = Math.max(epiOver || 0, snwOver || 0, 0.5);
+      document.getElementById('cmpEpiOverheadBar').style.width = epiOver !== null ? `${(epiOver / maxOver) * 100}%` : '0%';
+      document.getElementById('cmpSnwOverheadBar').style.width = snwOver !== null ? `${(snwOver / maxOver) * 100}%` : '0%';
+    }
+
+    function updateUI() {
+      const snap = simResult.snapshots[currentStep];
+      timeDisplay.textContent = `t = ${snap.t.toFixed(1)}s`;
+      timeScrubber.value = currentStep;
+
+      metricRatio.textContent = `${snap.deliveryRatio.toFixed(1)}%`;
+      ratioBar.style.width = `${snap.deliveryRatio}%`;
+      deliveredCountText.textContent = `${snap.deliveredCount} / ${snap.generatedCount}`;
+
+      metricDelay.textContent = snap.avgDelay !== null ? `${snap.avgDelay.toFixed(1)}s` : '—';
+      metricOverhead.textContent = snap.overhead !== null ? snap.overhead.toFixed(2) : '—';
+      txCountText.textContent = `${snap.totalTransmissions} tx`;
+    }
+
+    function resizeCanvas() {
+      const parent = canvas.parentElement;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.floor(parent.clientWidth * dpr));
+      canvas.height = Math.max(260, Math.floor(parent.clientHeight * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderCanvas();
+    }
+
+    function renderCanvas() {
+      if (!simResult) return;
+      const w = canvas.parentElement.clientWidth;
+      const h = canvas.parentElement.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      // Subtle background grid
+      ctx.strokeStyle = 'rgba(30, 41, 59, 0.35)';
+      ctx.lineWidth = 1;
+      const gridStep = 45;
+      for (let x = gridStep; x < w; x += gridStep) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = gridStep; y < h; y += gridStep) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+
+      // Maintain aspect ratio inside canvas
+      const pad = 28;
+      const scale = Math.min((w - pad * 2) / WORLD_W, (h - pad * 2) / WORLD_H);
+      const offsetX = (w - WORLD_W * scale) / 2;
+      const offsetY = (h - WORLD_H * scale) / 2;
+      const toScreen = (p) => ({ x: offsetX + p.x * scale, y: offsetY + p.y * scale });
+
+      const snap = simResult.snapshots[currentStep];
+      const screenRadius = COMM_RADIUS * scale;
+
+      // 1. Subtle dashed communication radius rings
+      NODE_IDS.forEach(id => {
+        const sp = toScreen(snap.positions[id]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, screenRadius, 0, Math.PI * 2);
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.18)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 2. Active contact lines
+      snap.contacts.forEach(([u, v]) => {
+        const p1 = toScreen(snap.positions[u]);
+        const p2 = toScreen(snap.positions[v]);
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = currentAlgo === 'epidemic'
+          ? 'rgba(59, 130, 246, 0.55)'
+          : 'rgba(245, 158, 11, 0.55)';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // 3. Glowing message transfer pulses
+      pulses.forEach(pulse => {
+        const p1 = toScreen(snap.positions[pulse.from]);
+        const p2 = toScreen(snap.positions[pulse.to]);
+        const x = p1.x + (p2.x - p1.x) * pulse.progress;
+        const y = p1.y + (p2.y - p1.y) * pulse.progress;
+        const color = pulse.delivered ? '#10B981' : '#3B82F6';
+
+        ctx.save();
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 14;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 4. Nodes A–F
+      const nodeR = Math.max(18, Math.min(23, 22 * scale));
+      NODE_IDS.forEach(id => {
+        const sp = toScreen(snap.positions[id]);
+        const stats = snap.nodeStats[id];
+
+        let fill = '#1E293B';
+        let stroke = '#475569';
+        if (id === 'A') { fill = '#881337'; stroke = '#F43F5E'; }
+        else if (id === 'F') { fill = '#064E3B'; stroke = '#10B981'; }
+        else if (stats.count > 0) {
+          fill = currentAlgo === 'epidemic' ? '#1E3A8A' : '#78350F';
+          stroke = currentAlgo === 'epidemic' ? '#3B82F6' : '#F59E0B';
+        }
+
+        // Node circle
+        ctx.save();
+        if (stats.count > 0) {
+          ctx.shadowColor = currentAlgo === 'epidemic' ? 'rgba(59,130,246,0.45)' : 'rgba(245,158,11,0.45)';
+          ctx.shadowBlur = 14;
+        }
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, nodeR, 0, Math.PI * 2);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = stroke;
+        ctx.stroke();
+        ctx.restore();
+
+        // Node letter
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = '600 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(id, sp.x, sp.y + 0.5);
+
+        // Bundle count badge
+        if (stats.count > 0) {
+          const bx = sp.x + nodeR * 0.72;
+          const by = sp.y - nodeR * 0.72;
+          ctx.save();
+          ctx.fillStyle = stats.inWait ? '#F59E0B' : '#3B82F6';
+          ctx.beginPath();
+          ctx.arc(bx, by, 9.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#0B0F19';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = '#0B0F19';
+          ctx.font = '700 10px JetBrains Mono, monospace';
+          ctx.fillText(String(stats.count), bx, by + 0.5);
+          ctx.restore();
+        }
+
+        // Subtle "W" wait-phase indicator below node in Spray-and-Wait
+        if (stats.inWait) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
+          ctx.beginPath();
+          ctx.roundRect(sp.x - 10, sp.y + nodeR + 4, 20, 14, 4);
+          ctx.fill();
+          ctx.fillStyle = '#FBBF24';
+          ctx.font = '700 9px JetBrains Mono, monospace';
+          ctx.fillText('W', sp.x, sp.y + nodeR + 11.5);
+          ctx.restore();
+        }
+      });
+    }
+
+    function setPlaying(playing) {
+      isPlaying = playing;
+      playIcon.classList.toggle('hidden', playing);
+      pauseIcon.classList.toggle('hidden', !playing);
+      playLabel.textContent = playing ? 'Pause' : 'Play';
+      if (playing && currentStep >= TOTAL_STEPS) {
+        currentStep = 0;
+        pulses = [];
+      }
+    }
+
+    function animationLoop(ts) {
+      if (lastFrameTs === null) lastFrameTs = ts;
+      const elapsedSec = Math.min(0.1, (ts - lastFrameTs) / 1000);
+      lastFrameTs = ts;
+
+      // Advance active pulses smoothly
+      if (pulses.length > 0) {
+        pulses.forEach(p => { p.progress += elapsedSec * 2.8; });
+        pulses = pulses.filter(p => p.progress < 1);
+      }
+
+      if (isPlaying) {
+        // 1.6x playback speed so 40s trace plays crisply in ~25s
+        stepAccum += elapsedSec * 1.6;
+        while (stepAccum >= DT && currentStep < TOTAL_STEPS) {
+          stepAccum -= DT;
+          currentStep++;
+          const snap = simResult.snapshots[currentStep];
+          if (snap.transfers.length > 0) {
+            snap.transfers.forEach(tr => {
+              pulses.push({ from: tr.from, to: tr.to, progress: 0, delivered: tr.delivered });
+            });
+          }
+        }
+        updateUI();
+        if (currentStep >= TOTAL_STEPS) {
+          setPlaying(false);
+        }
+      }
+
+      renderCanvas();
+      requestAnimationFrame(animationLoop);
+    }
+
+    // --- Event Listeners ---
+    btnEpidemic.addEventListener('click', () => {
+      if (currentAlgo === 'epidemic') return;
+      currentAlgo = 'epidemic';
+      btnEpidemic.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-blue-600 text-white shadow';
+      btnSpray.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white';
+      copyControl.classList.add('hidden');
+      copyControl.classList.remove('flex');
+      canvasBadge.textContent = 'Epidemic Routing';
+      canvasBadge.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0B0F19]/80 backdrop-blur border border-slate-800/90 text-[11px] font-medium text-blue-400';
+      setPlaying(false);
+      recomputeSimulation(false);
+    });
+
+    btnSpray.addEventListener('click', () => {
+      if (currentAlgo === 'spray') return;
+      currentAlgo = 'spray';
+      btnSpray.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-amber-500 text-slate-950 shadow';
+      btnEpidemic.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-400 hover:text-white';
+      copyControl.classList.remove('hidden');
+      copyControl.classList.add('flex');
+      canvasBadge.textContent = `Binary Spray-and-Wait (L=${copyLimitL})`;
+      canvasBadge.className = 'absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-[#0B0F19]/80 backdrop-blur border border-slate-800/90 text-[11px] font-medium text-amber-400';
+      setPlaying(false);
+      recomputeSimulation(false);
+    });
+
+    copySlider.addEventListener('input', (e) => {
+      copyLimitL = parseInt(e.target.value, 10);
+      copyVal.textContent = copyLimitL;
+      canvasBadge.textContent = `Binary Spray-and-Wait (L=${copyLimitL})`;
+      recomputeSimulation(true);
+    });
+
+    btnPlay.addEventListener('click', () => setPlaying(!isPlaying));
+
+    btnReset.addEventListener('click', () => {
+      setPlaying(false);
+      currentStep = 0;
+      pulses = [];
+      updateUI();
+      renderCanvas();
+    });
+
+    btnCompare.addEventListener('click', () => {
+      compareCard.classList.remove('hidden');
+      updateComparison();
+    });
+
+    btnModeBatch.addEventListener('click', () => {
+      if (useBatchMode) return;
+      useBatchMode = true;
+      btnModeBatch.className = 'px-2 py-0.5 rounded-md bg-slate-800 text-white font-medium transition cursor-pointer';
+      btnModeSingle.className = 'px-2 py-0.5 rounded-md text-slate-400 hover:text-white font-medium transition cursor-pointer';
+      setPlaying(false);
+      recomputeSimulation(false);
+    });
+
+    btnModeSingle.addEventListener('click', () => {
+      if (!useBatchMode) return;
+      useBatchMode = false;
+      btnModeSingle.className = 'px-2 py-0.5 rounded-md bg-slate-800 text-white font-medium transition cursor-pointer';
+      btnModeBatch.className = 'px-2 py-0.5 rounded-md text-slate-400 hover:text-white font-medium transition cursor-pointer';
+      setPlaying(false);
+      recomputeSimulation(false);
+    });
+
+    timeScrubber.addEventListener('input', (e) => {
+      setPlaying(false);
+      currentStep = parseInt(e.target.value, 10);
+      pulses = [];
+      updateUI();
+      renderCanvas();
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Boot
+    window.addEventListener('load', () => {
+      recomputeSimulation(false);
+      resizeCanvas();
+      requestAnimationFrame(animationLoop);
+    });
+  </script>
+</body>
+</html>
